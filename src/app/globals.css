@@ -1,26 +1,88 @@
 @import "tailwindcss";
 
+/* ========================================
+   NOIRÉ — DESIGN TOKENS
+======================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand Colors */
+  --background: #f4efe7;
+  --foreground: #211813;
+
+  --color-espresso: #211813;
+  --color-roast: #382820;
+  --color-caramel: #b88a5a;
+  --color-cream: #f4efe7;
+  --color-latte: #e7ded2;
+  --color-off-white: #faf8f4;
+
+  /* UI Colors */
+  --color-muted: #8c8075;
+  --color-border: #ded4c8;
+
+  /* Layout */
+  --container-width: 1280px;
 }
+
+/* ========================================
+   TAILWIND THEME
+======================================== */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-espresso: var(--color-espresso);
+  --color-roast: var(--color-roast);
+  --color-caramel: var(--color-caramel);
+  --color-cream: var(--color-cream);
+  --color-latte: var(--color-latte);
+  --color-off-white: var(--color-off-white);
+
+  --font-sans: var(--font-jakarta);
+  --font-display: var(--font-cormorant);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ========================================
+   GLOBAL STYLES
+======================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta), sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Editorial Typography */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-cormorant), serif;
+  font-weight: 500;
+}
+
+/* Selection */
+
+::selection {
+  background: var(--color-caramel);
+  color: var(--color-espresso);
+}
+
+/* Links */
+
+a {
+  color: inherit;
+  text-decoration: none;
 }
