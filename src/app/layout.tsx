@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { CartDrawer } from "@/components/layout/CartDrawer";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
 import { CartProvider } from "@/context/CartContext";
 import "./globals.css";
 
@@ -49,8 +52,21 @@ export default function RootLayout({
       lang="en"
       className={`${cormorant.variable} ${jakarta.variable} antialiased`}
     >
-      <body>
-        <CartProvider>{children}</CartProvider>
+      <body className="flex min-h-screen flex-col">
+        <CartProvider>
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-ivory focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-espresso"
+          >
+            Skip to main content
+          </a>
+          <Navbar />
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
+          <Footer />
+          <CartDrawer />
+        </CartProvider>
       </body>
     </html>
   );
