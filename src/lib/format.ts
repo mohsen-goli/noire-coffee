@@ -1,7 +1,12 @@
 import type { CurrencyCode } from "@/types/cart";
 import type { BeanWeightGrams } from "@/types/menu";
 
-export const DEFAULT_CURRENCY: CurrencyCode = "USD";
+/**
+ * NOIRÉ roasts and trades in Frankfurt am Main, so every price is quoted in
+ * euro. The locale is en-IE so the symbol leads ("€4.50") in both server and
+ * client renders, keeping hydration byte-identical.
+ */
+export const DEFAULT_CURRENCY: CurrencyCode = "EUR";
 
 const CURRENCY_LOCALE_MAP: Record<CurrencyCode, string> = {
   USD: "en-US",
@@ -44,7 +49,7 @@ export function formatPrice(
 }
 
 /**
- * Formats customizer option adjustments (e.g. "+$1.00", "-$0.50", "Included").
+ * Formats customizer option adjustments (e.g. "+€1.00", "-€0.50", "Included").
  */
 export function formatPriceDelta(
   deltaCents: number,
