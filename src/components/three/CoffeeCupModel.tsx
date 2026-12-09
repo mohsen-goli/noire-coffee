@@ -971,68 +971,100 @@ function createCremaSurfaceTextures(params: {
   bumpCtx.fillRect(0, 0, size, size);
 
   // Subtle tiger-stripe crema mottling & micro-bubble relief
-  for (let i = 0; i < 64; i += 1) {
+  for (let i = 0; i < 150; i += 1) {
     const angle = i * 2.39996;
     const dist = ((i * 37) % 100) / 100;
-    const x = center + Math.cos(angle) * radius * 0.86 * Math.sqrt(dist);
-    const y = center + Math.sin(angle) * radius * 0.86 * Math.sqrt(dist);
-    const dotRadius = 4 + ((i * 13) % 16);
+    const x = center + Math.cos(angle) * radius * 0.88 * Math.sqrt(dist);
+    const y = center + Math.sin(angle) * radius * 0.88 * Math.sqrt(dist);
+    const dotRadius = 2 + ((i * 13) % 9);
 
     ctx.beginPath();
     ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
     ctx.fillStyle =
       i % 2 === 0
-        ? `rgba(205, 148, 92, ${0.09 * params.cremaIntensity})`
-        : `rgba(42, 22, 14, ${0.09 * params.cremaIntensity})`;
+        ? `rgba(198, 146, 96, ${0.05 * params.cremaIntensity})`
+        : `rgba(38, 20, 13, ${0.045 * params.cremaIntensity})`;
     ctx.fill();
 
-    bumpCtx.beginPath();
-    bumpCtx.arc(x, y, Math.max(1.5, dotRadius * 0.25), 0, Math.PI * 2);
-    bumpCtx.fillStyle =
-      i % 2 === 0 ? "rgba(155,155,155,0.28)" : "rgba(105,105,105,0.25)";
-    bumpCtx.fill();
+    if (i % 2 === 0) {
+      bumpCtx.beginPath();
+      bumpCtx.arc(x, y, Math.max(1, dotRadius * 0.22), 0, Math.PI * 2);
+      bumpCtx.fillStyle = "rgba(148,148,148,0.16)";
+      bumpCtx.fill();
+    }
   }
 
-  // Feathered rosetta latte art when milk microfoam is present
+  // Poured tulip latte art: stacked crescents of microfoam, feathered at the
+  // edges and finished with a fine pour stem. Drawn into the same top-down
+  // planar UV space as the crema so it stays circular at any camera angle.
   if (params.foamThickness > 0.15) {
     ctx.save();
     ctx.translate(center, center);
-    const artAlpha = Math.min(0.9, 0.48 + params.foamThickness * 0.52);
 
-    for (let leaf = 0; leaf < 5; leaf += 1) {
-      const leafScale = 1 - leaf * 0.14;
-      const yOffset = -44 + leaf * 24;
+    const artAlpha = Math.min(0.94, 0.52 + params.foamThickness * 0.5);
+    const foamColor = (alpha: number) =>
+      `rgba(248, 240, 227, ${alpha.toFixed(3)})`;
+
+    ctx.shadowColor = "rgba(248, 240, 227, 0.4)";
+    ctx.shadowBlur = 4;
+
+    const drawCrescent = (
+      cy: number,
+      halfWidth: number,
+      depth: number,
+      alpha: number,
+    ) => {
       ctx.beginPath();
-      ctx.moveTo(0, yOffset + 64 * leafScale);
+      ctx.moveTo(-halfWidth, cy);
       ctx.bezierCurveTo(
-        -104 * leafScale,
-        yOffset + 10 * leafScale,
-        -92 * leafScale,
-        yOffset - 84 * leafScale,
-        0,
-        yOffset - 22 * leafScale,
+        -halfWidth * 0.92,
+        cy + depth * 1.18,
+        halfWidth * 0.92,
+        cy + depth * 1.18,
+        halfWidth,
+        cy,
       );
       ctx.bezierCurveTo(
-        92 * leafScale,
-        yOffset - 84 * leafScale,
-        104 * leafScale,
-        yOffset + 10 * leafScale,
-        0,
-        yOffset + 64 * leafScale,
+        halfWidth * 0.72,
+        cy - depth * 0.36,
+        -halfWidth * 0.72,
+        cy - depth * 0.36,
+        -halfWidth,
+        cy,
       );
       ctx.closePath();
-      ctx.fillStyle = `rgba(248, 240, 228, ${(artAlpha * (0.86 - leaf * 0.1)).toFixed(2)})`;
+      ctx.fillStyle = foamColor(alpha);
       ctx.fill();
+    };
+
+    // Widest at the base, tapering to a heart at the top of the pour.
+    const layers = [
+      { cy: 74, width: 92, depth: 34, alpha: artAlpha * 0.95 },
+      { cy: 22, width: 70, depth: 27, alpha: artAlpha * 0.9 },
+      { cy: -22, width: 46, depth: 20, alpha: artAlpha * 0.86 },
+    ];
+
+    for (const layer of layers) {
+      drawCrescent(layer.cy, layer.width, layer.depth, layer.alpha);
     }
 
-    // Center draw cut
-    ctx.strokeStyle = `#${outerCrema.getHexString()}`;
-    ctx.globalAlpha = 0.72;
-    ctx.lineWidth = 6;
+    // Heart tip
+    ctx.beginPath();
+    ctx.moveTo(0, -98);
+    ctx.bezierCurveTo(-24, -84, -24, -62, 0, -50);
+    ctx.bezierCurveTo(24, -62, 24, -84, 0, -98);
+    ctx.closePath();
+    ctx.fillStyle = foamColor(artAlpha * 0.88);
+    ctx.fill();
+
+    // Pour stem: thin, low-contrast, slightly translucent
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = foamColor(artAlpha * 0.26);
+    ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(0, -90);
-    ctx.lineTo(0, 82);
+    ctx.moveTo(0, -100);
+    ctx.lineTo(0, 96);
     ctx.stroke();
 
     ctx.restore();
@@ -1071,18 +1103,41 @@ function createDustAlphaTexture(): CanvasTexture | null {
   ctx.clearRect(0, 0, size, size);
   const center = size / 2;
 
-  for (let i = 0; i < 240; i += 1) {
-    const angle = i * 2.399963;
-    const norm = (i + 1) / 240;
-    const dist = Math.sqrt(norm) * (size * 0.44);
+  // Deterministic pseudo-random so every instance draws the same dust.
+  let seed = 20260309;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  // Fine cocoa powder: a soft central wash plus scattered flecks of mixed size,
+  // densest at the centre and thinning toward the rim (as a real dusting falls).
+  const wash = ctx.createRadialGradient(
+    center,
+    center,
+    0,
+    center,
+    center,
+    size * 0.46,
+  );
+  wash.addColorStop(0, "rgba(255,255,255,0.34)");
+  wash.addColorStop(0.55, "rgba(255,255,255,0.18)");
+  wash.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 260; i += 1) {
+    const angle = rand() * Math.PI * 2;
+    const norm = Math.sqrt(rand());
+    const dist = norm * size * 0.44;
     const x = center + Math.cos(angle) * dist;
     const y = center + Math.sin(angle) * dist;
-    const r = 1.2 + ((i * 7) % 4) * 0.65;
-    const alpha = (1 - norm * 0.65) * 0.72;
+    const r = 0.7 + Math.pow(rand(), 2.2) * 4.2;
+    const alpha = (1 - norm * 0.55) * (0.1 + rand() * 0.42);
 
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
     ctx.fill();
   }
 
@@ -1298,21 +1353,21 @@ export function CoffeeCupModel({
                 }
                 bumpMap={staticResources.ceramicPBR?.bumpMap ?? undefined}
                 bumpScale={0.0025}
-                color={staticResources.ceramicPBR ? "#ffffff" : "#f3eadc"}
-                roughness={staticResources.ceramicPBR ? 1 : 0.24}
+                color={staticResources.ceramicPBR ? "#e8dfcf" : "#dccbb1"}
+                roughness={staticResources.ceramicPBR ? 1 : 0.42}
                 metalness={0.02}
-                clearcoat={0.62}
-                clearcoatRoughness={0.16}
+                clearcoat={0.4}
+                clearcoatRoughness={0.24}
               />
             </mesh>
 
             {/* Watertight Sculpted Ear Handle */}
             <mesh geometry={staticResources.handle} castShadow receiveShadow>
               <meshPhysicalMaterial
-                color="#f3eadc"
-                roughness={0.22}
+                color="#e9dcc7"
+                roughness={0.32}
                 metalness={0.02}
-                clearcoat={0.62}
+                clearcoat={0.55}
                 clearcoatRoughness={0.16}
               />
             </mesh>
@@ -1446,12 +1501,12 @@ export function CoffeeCupModel({
             rotation={[-Math.PI / 2, 0, index * 0.9]}
             renderOrder={4}
           >
-            <circleGeometry args={[liquidSurfaceRadius * 0.88, 32]} />
+            <circleGeometry args={[liquidSurfaceRadius * 0.82, 48]} />
             <meshStandardMaterial
               color={topping.visual.colorHex}
               alphaMap={staticResources.dustAlphaTexture ?? undefined}
               transparent
-              opacity={0.88}
+              opacity={0.62}
               roughness={0.9}
               metalness={0}
               depthWrite={false}

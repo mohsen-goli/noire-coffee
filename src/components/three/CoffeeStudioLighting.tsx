@@ -121,7 +121,7 @@ export function CoffeeStudioLighting({
         {/* Overhead Ivory Softbox */}
         <Lightformer
           form="rect"
-          intensity={1.9}
+          intensity={1.45}
           color="#faf8f3"
           position={[0, 4.5, 1.2]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -130,7 +130,7 @@ export function CoffeeStudioLighting({
         {/* Warm Cream Left Key Card */}
         <Lightformer
           form="rect"
-          intensity={1.35}
+          intensity={1.05}
           color="#e8d8bf"
           position={[-4, 2.2, 2.5]}
           rotation={[0, Math.PI / 3, 0]}

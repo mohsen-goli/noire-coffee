@@ -4,10 +4,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
+  useRef,
   type ReactNode,
 } from "react";
+import { readCart, writeCart } from "@/lib/cartStorage";
 import {
   createBeanCartItem,
   createDrinkCartItem,
@@ -27,6 +30,7 @@ import type { BeanOrigin, CoffeeProduct } from "@/types/menu";
 const INITIAL_CART_STATE: CartState = {
   items: [],
   isOpen: false,
+  isHydrated: false,
 };
 
 function isValidCartItemPayload(item: CartItem | undefined): item is CartItem {
@@ -144,6 +148,18 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       };
     }
 
+    case "HYDRATE": {
+      const incoming = Array.isArray(action.payload?.items)
+        ? action.payload.items
+        : [];
+
+      return {
+        ...state,
+        items: incoming,
+        isHydrated: true,
+      };
+    }
+
     case "SET_CART_OPEN": {
       if (
         typeof action.payload !== "boolean" ||
@@ -175,6 +191,27 @@ const CartActionsContext = createContext<CartActionsContextValue | null>(null);
 
 export function CartProvider({ children }: { readonly children: ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, INITIAL_CART_STATE);
+  const hasHydratedRef = useRef(false);
+
+  // Restore the bag from local storage exactly once, after mount, so the
+  // server-rendered markup (empty bag) always matches the first client paint.
+  useEffect(() => {
+    if (hasHydratedRef.current) {
+      return;
+    }
+    hasHydratedRef.current = true;
+
+    const storedItems = readCart();
+    dispatch({ type: "HYDRATE", payload: { items: storedItems } });
+  }, []);
+
+  // Persist on every committed change once hydration has completed.
+  useEffect(() => {
+    if (!state.isHydrated) {
+      return;
+    }
+    writeCart(state.items);
+  }, [state.items, state.isHydrated]);
 
   const addDrink = useCallback(
     (
@@ -253,10 +290,11 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
     return {
       items: state.items,
       isOpen: state.isOpen,
+      isHydrated: state.isHydrated,
       totalItems,
       subtotalCents,
     };
-  }, [state.items, state.isOpen]);
+  }, [state.items, state.isOpen, state.isHydrated]);
 
   const actionsValue = useMemo<CartActionsContextValue>(
     () => ({

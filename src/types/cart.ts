@@ -39,6 +39,8 @@ export type CartItem = DrinkCartItem | BeanCartItem;
 export interface CartState {
   readonly items: readonly CartItem[];
   readonly isOpen: boolean;
+  /** False until persisted state has been read on the client. */
+  readonly isHydrated: boolean;
 }
 
 export type CartAction =
@@ -55,12 +57,17 @@ export type CartAction =
       readonly payload: { readonly cartItemId: string };
     }
   | { readonly type: "CLEAR_CART" }
+  | {
+      readonly type: "HYDRATE";
+      readonly payload: { readonly items: readonly CartItem[] };
+    }
   | { readonly type: "SET_CART_OPEN"; readonly payload: boolean }
   | { readonly type: "TOGGLE_CART" };
 
 export interface CartStateContextValue {
   readonly items: readonly CartItem[];
   readonly isOpen: boolean;
+  readonly isHydrated: boolean;
   readonly totalItems: number;
   readonly subtotalCents: number;
 }
